@@ -16,7 +16,7 @@ import {
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import GitHubButton from 'react-github-btn';
+import { GitHubStarButton } from '@/components/ui/github-star-button';
 
 /* ---------- quick-question data ---------- */
 const questions = {
@@ -72,7 +72,7 @@ export default function Home() {
 
     // Précharger les vidéos aussi
     const linkWebm = document.createElement('link');
-    linkWebm.rel = 'preload'; // Note: prefetch au lieu de preload
+    linkWebm.rel = 'prefetch';
     linkWebm.as = 'video';
     linkWebm.href = '/final_memojis.webm';
     document.head.appendChild(linkWebm);
@@ -98,15 +98,10 @@ export default function Home() {
 
       {/* GitHub button */}
       <div className="absolute top-6 right-8 z-20">
-        <GitHubButton
+        <GitHubStarButton
           href="https://github.com/DharanesshMD/Dharanessh-AI-Portfolio"
-          data-color-scheme="no-preference: light; light: light; dark: light_high_contrast;"
-          data-size="large"
-          data-show-count="false"
-          aria-label="Star Dharanessh/portfolio on GitHub"
-        >
-          Star
-        </GitHubButton>
+          ariaLabel="Star Dharanessh portfolio on GitHub"
+        />
       </div>
 
       <div className="absolute top-6 left-6 z-20">
@@ -135,7 +130,7 @@ export default function Home() {
         </div>
 
         <h2 className="text-secondary-foreground mt-1 text-xl font-semibold md:text-2xl">
-          Hey, I'm Dharanessh👋 This is my
+          Hey, I&apos;m Dharanessh👋 This is my
         </h2>
         <h1 className="text-4xl font-bold sm:text-5xl md:text-6xl lg:text-7xl">
           AI portfolio

@@ -17,12 +17,11 @@ import {
 } from '@/components/ui/chat/chat-bubble';
 import WelcomeModal from '@/components/welcome-modal';
 import { Info } from 'lucide-react';
-import GitHubButton from 'react-github-btn';
+import { GitHubStarButton } from '@/components/ui/github-star-button';
 import HelperBoost from './HelperBoost';
 
 // ClientOnly component for client-side rendering
-//@ts-ignore
-const ClientOnly = ({ children }) => {
+const ClientOnly = ({ children }: { children: React.ReactNode }) => {
   const [hasMounted, setHasMounted] = useState(false);
 
   useEffect(() => {
@@ -54,18 +53,17 @@ const Avatar = dynamic<AvatarProps>(
         const platform = window.navigator.platform;
         const maxTouchPoints = window.navigator.maxTouchPoints || 0;
 
+        const win = window as Window & { MSStream?: unknown };
         // UserAgent-based check
         const isIOSByUA =
-          //@ts-ignore
-          /iPad|iPhone|iPod/.test(userAgent) && !window.MSStream;
+          /iPad|iPhone|iPod/.test(userAgent) && !win.MSStream;
 
         // Platform-based check
         const isIOSByPlatform = /iPad|iPhone|iPod/.test(platform);
 
         // iPad Pro check
         const isIPadOS =
-          //@ts-ignore
-          platform === 'MacIntel' && maxTouchPoints > 1 && !window.MSStream;
+          platform === 'MacIntel' && maxTouchPoints > 1 && !win.MSStream;
 
         // Safari check
         const isSafari = /Safari/.test(userAgent) && !/Chrome/.test(userAgent);
@@ -213,8 +211,7 @@ const Chat = () => {
       )
   );
 
-  //@ts-ignore
-  const submitQuery = (query) => {
+  const submitQuery = (query: string) => {
     if (!query.trim() || isToolInProgress) return;
     setLoadingSubmit(true);
     append({
@@ -250,8 +247,7 @@ const Chat = () => {
     }
   }, [isTalking]);
 
-  //@ts-ignore
-  const onSubmit = (e) => {
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!input.trim() || isToolInProgress) return;
     submitQuery(input);
@@ -284,16 +280,11 @@ const Chat = () => {
             </div>
           }
         />
-        <div className="pt-2">
-          <GitHubButton
+        <div className="pt-1">
+          <GitHubStarButton
             href="https://github.com/DharanesshMD/Dharanessh-AI-Portfolio"
-            data-color-scheme="no-preference: light; light: light; dark: light_high_contrast;"
-            data-size="large"
-            data-show-count="false"
-            aria-label="Star Dharanessh portfolio on GitHub"
-          >
-            Star
-          </GitHubButton>
+            ariaLabel="Star Dharanessh portfolio on GitHub"
+          />
         </div>
       </div>
 

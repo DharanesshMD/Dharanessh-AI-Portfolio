@@ -6,7 +6,7 @@ import { ArrowUpRight, Github } from 'lucide-react';
 
 export default function AllProjects() {
   const cards = data.map((card, index) => (
-    <Card key={card.src} card={card} index={index} layout={true} />
+    <Card key={card.src} card={card} index={index} layout={false} />
   ));
 
   return (
