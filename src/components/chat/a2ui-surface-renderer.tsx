@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { A2uiSurface, MarkdownComponentContext } from '@a2ui/react';
 import { MessageProcessor, type SurfaceModel } from '@a2ui/web_core';
 import type { ActionPayload } from '@a2ui/web_core/v1_0';
@@ -61,8 +61,18 @@ export default function A2uiSurfaceRenderer({
     [messages]
   );
 
-  const processor = useMemo(() => {
-    const p = new MessageProcessor(
+  const onFollowUpRef = useRef(onFollowUp);
+  onFollowUpRef.current = onFollowUp;
+
+  const [surfaces, setSurfaces] = useState<SurfaceModel[]>([]);
+
+  useEffect(() => {
+    if (!validatedMessages) {
+      setSurfaces([]);
+      return;
+    }
+
+    const processor = new MessageProcessor(
       [portfolioCatalog],
       (action: ActionPayload) => {
         if (action.name === 'ask_followup') {
@@ -72,7 +82,7 @@ export default function A2uiSurfaceRenderer({
             query.trim().length > 0 &&
             query.length <= 200
           ) {
-            onFollowUp?.(query.trim());
+            onFollowUpRef.current?.(query.trim());
           }
           return;
         }
@@ -91,33 +101,26 @@ export default function A2uiSurfaceRenderer({
         version: 'v1.0',
         reportErrorsOnly: true,
         errorHandler: (err) => {
-          console.error('[A2UI] Surface error:', err);
+          console.error('[A2UI] Surface error:', JSON.stringify(err));
         },
       }
     );
-    return p;
-  }, [onFollowUp]);
 
-  const [surfaces, setSurfaces] = useState<SurfaceModel[]>([]);
-
-  useEffect(() => {
     const sync = () => {
       setSurfaces(Array.from(processor.model.surfacesMap.values()));
     };
     const createdSub = processor.onSurfaceCreated(sync);
     const deletedSub = processor.onSurfaceDeleted(sync);
 
-    if (validatedMessages) {
-      processor.processMessages(validatedMessages);
-      sync();
-    }
+    processor.processMessages(validatedMessages);
+    sync();
 
     return () => {
       createdSub.unsubscribe();
       deletedSub.unsubscribe();
       processor.dispose();
     };
-  }, [processor, validatedMessages]);
+  }, [validatedMessages]);
 
   if (!validatedMessages || surfaces.length === 0) {
     return null;

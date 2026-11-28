@@ -1,6 +1,9 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import { buildPortfolioSectionSurface } from '@/lib/a2ui/protocol';
+import {
+  buildPortfolioSectionSurface,
+  summarizeA2uiToolForModel,
+} from '@/lib/a2ui/protocol';
 
 export const getProjects = tool({
   description:
@@ -25,4 +28,5 @@ export const getProjects = tool({
       ],
       'Here are my featured AI/ML projects above—click any card for tech stack details and GitHub links, or ask me about any of them!'
     ),
+  experimental_toToolResultContent: summarizeA2uiToolForModel,
 });

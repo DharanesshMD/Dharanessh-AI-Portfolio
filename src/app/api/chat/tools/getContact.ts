@@ -1,6 +1,9 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import { buildPortfolioSectionSurface } from '@/lib/a2ui/protocol';
+import {
+  buildPortfolioSectionSurface,
+  summarizeA2uiToolForModel,
+} from '@/lib/a2ui/protocol';
 
 export const getContact = tool({
   description: 'This tool shows my contact information and links.',
@@ -20,4 +23,5 @@ export const getContact = tool({
       ],
       'Here is my contact information above—feel free to reach out anytime!'
     ),
+  experimental_toToolResultContent: summarizeA2uiToolForModel,
 });

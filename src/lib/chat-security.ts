@@ -1,7 +1,7 @@
 import { createDataStreamResponse, formatDataStreamPart, type CoreMessage } from 'ai';
 import { z } from 'zod';
 
-const MAX_BODY_BYTES = 32_768;
+const MAX_BODY_BYTES = 65_536;
 const MAX_MESSAGES = 24;
 const MAX_USER_CHARS = 2_000;
 const MAX_ASSISTANT_CHARS = 4_000;

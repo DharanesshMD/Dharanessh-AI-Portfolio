@@ -1,6 +1,9 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import { buildPortfolioSectionSurface } from '@/lib/a2ui/protocol';
+import {
+  buildPortfolioSectionSurface,
+  summarizeA2uiToolForModel,
+} from '@/lib/a2ui/protocol';
 
 export const getSkills = tool({
   description: 'This tool shows a list of my AI/ML and engineering skills.',
@@ -20,4 +23,5 @@ export const getSkills = tool({
       ],
       'You can see all my AI/ML skills and certifications above.'
     ),
+  experimental_toToolResultContent: summarizeA2uiToolForModel,
 });

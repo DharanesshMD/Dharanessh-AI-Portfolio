@@ -1,6 +1,9 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import { buildPortfolioSectionSurface } from '@/lib/a2ui/protocol';
+import {
+  buildPortfolioSectionSurface,
+  summarizeA2uiToolForModel,
+} from '@/lib/a2ui/protocol';
 
 export const getExperience = tool({
   description:
@@ -25,4 +28,5 @@ export const getExperience = tool({
       ],
       "Here is Dharanessh's AI/ML engineering experience, education, and certifications above—feel free to ask about KronosX AI Labs, Fidelity Investments, or any specific project!"
     ),
+  experimental_toToolResultContent: summarizeA2uiToolForModel,
 });

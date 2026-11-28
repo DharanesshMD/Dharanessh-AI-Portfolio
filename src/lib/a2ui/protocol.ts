@@ -98,14 +98,29 @@ export interface A2uiToolResult {
 }
 
 function makeSurfaceId(prefix: string): string {
+  const cleanPrefix = prefix.replace(/[^A-Za-z0-9_]/g, '_').replace(/^[^A-Za-z_]/, 's_');
   const suffix = Math.random().toString(36).slice(2, 8);
-  return `${prefix}-${suffix}`;
+  return `${cleanPrefix}_${suffix}`;
+}
+
+/**
+ * Formats a concise Step-2 summary for the LLM via AI SDK's
+ * experimental_toToolResultContent so the model never re-ingests raw A2UI JSON
+ * or leaks surfaceIds / {{a2ui:...}} placeholders in text output.
+ */
+export function summarizeA2uiToolForModel(result: A2uiToolResult) {
+  return [
+    {
+      type: 'text' as const,
+      text: `A2UI interactive surface rendered cleanly (${result.summary}). Write a brief 1-2 sentence conversational follow-up for the visitor without outputting JSON, component trees, or surface placeholders.`,
+    },
+  ];
 }
 
 /**
  * Builds A2UI v1.0 messages wrapping one of the signature portfolio components
  * (e.g. ProjectShowcase preserving the custom thumbnail carousel) plus interactive
- * A2UI follow-up action buttons.
+ * A2UI follow-up action buttons. All component IDs use UAX #31 identifiers.
  */
 export function buildPortfolioSectionSurface(
   sectionComponent: PortfolioSectionType,
@@ -114,10 +129,10 @@ export function buildPortfolioSectionSurface(
 ): A2uiToolResult {
   const surfaceId = makeSurfaceId(sectionComponent.toLowerCase());
   const components: Array<Record<string, unknown>> = [];
-  const rootChildren: string[] = ['section-main'];
+  const rootChildren: string[] = ['section_main'];
 
   components.push({
-    id: 'section-main',
+    id: 'section_main',
     component: sectionComponent,
   });
 
@@ -125,8 +140,8 @@ export function buildPortfolioSectionSurface(
   if (safeFollowUps.length > 0) {
     const rowChildren: string[] = [];
     safeFollowUps.forEach((item, idx) => {
-      const btnId = `followup-btn-${idx}`;
-      const labelId = `followup-lbl-${idx}`;
+      const btnId = `followup_btn_${idx}`;
+      const labelId = `followup_lbl_${idx}`;
       rowChildren.push(btnId);
       components.push({
         id: labelId,
@@ -149,19 +164,19 @@ export function buildPortfolioSectionSurface(
     });
 
     components.push({
-      id: 'followup-divider',
+      id: 'followup_divider',
       component: 'Divider',
       axis: 'horizontal',
     });
     components.push({
-      id: 'followup-row',
+      id: 'followup_row',
       component: 'Row',
       children: rowChildren,
       justify: 'start',
       align: 'center',
     });
 
-    rootChildren.push('followup-divider', 'followup-row');
+    rootChildren.push('followup_divider', 'followup_row');
   }
 
   components.unshift({
@@ -204,10 +219,10 @@ export function compileDynamicA2uiSurface(
     title: input.title,
     subtitle: input.subtitle ?? '',
   };
-  const rootChildren: string[] = ['header-title'];
+  const rootChildren: string[] = ['header_title'];
 
   components.push({
-    id: 'header-title',
+    id: 'header_title',
     component: 'Text',
     text: { '@path': '/title' },
     variant: 'h2',
@@ -215,18 +230,18 @@ export function compileDynamicA2uiSurface(
 
   if (input.subtitle) {
     components.push({
-      id: 'header-subtitle',
+      id: 'header_subtitle',
       component: 'Text',
       text: { '@path': '/subtitle' },
       variant: 'caption',
     });
-    rootChildren.push('header-subtitle');
+    rootChildren.push('header_subtitle');
   }
 
   if (input.metrics && input.metrics.length > 0) {
     const metricIds: string[] = [];
     input.metrics.forEach((m, idx) => {
-      const id = `metric-${idx}`;
+      const id = `metric_${idx}`;
       metricIds.push(id);
       dataModel[`metric_${idx}`] = m;
       components.push({
@@ -239,20 +254,20 @@ export function compileDynamicA2uiSurface(
     });
 
     components.push({
-      id: 'metrics-row',
+      id: 'metrics_row',
       component: 'Row',
       children: metricIds,
       justify: 'start',
       align: 'stretch',
     });
-    rootChildren.push('metrics-row');
+    rootChildren.push('metrics_row');
   }
 
   input.sections.forEach((sec, idx) => {
-    const cardId = `sec-card-${idx}`;
-    const colId = `sec-col-${idx}`;
-    const headingId = `sec-head-${idx}`;
-    const bodyId = `sec-body-${idx}`;
+    const cardId = `sec_card_${idx}`;
+    const colId = `sec_col_${idx}`;
+    const headingId = `sec_head_${idx}`;
+    const bodyId = `sec_body_${idx}`;
     const secChildren = [headingId, bodyId];
 
     const formattedBody =
@@ -294,18 +309,18 @@ export function compileDynamicA2uiSurface(
   if (input.badges && input.badges.length > 0) {
     dataModel.badges = input.badges;
     components.push({
-      id: 'badges-list',
+      id: 'badges_list',
       component: 'BadgeList',
       items: { '@path': '/badges' },
     });
-    rootChildren.push('badges-list');
+    rootChildren.push('badges_list');
   }
 
   if (input.followUps && input.followUps.length > 0) {
     const rowChildren: string[] = [];
     input.followUps.slice(0, MAX_FOLLOWUPS).forEach((fu, idx) => {
-      const btnId = `dyn-btn-${idx}`;
-      const lblId = `dyn-lbl-${idx}`;
+      const btnId = `dyn_btn_${idx}`;
+      const lblId = `dyn_lbl_${idx}`;
       rowChildren.push(btnId);
       components.push({
         id: lblId,
@@ -328,18 +343,18 @@ export function compileDynamicA2uiSurface(
     });
 
     components.push({
-      id: 'dyn-divider',
+      id: 'dyn_divider',
       component: 'Divider',
       axis: 'horizontal',
     });
     components.push({
-      id: 'dyn-followups',
+      id: 'dyn_followups',
       component: 'Row',
       children: rowChildren,
       justify: 'start',
       align: 'center',
     });
-    rootChildren.push('dyn-divider', 'dyn-followups');
+    rootChildren.push('dyn_divider', 'dyn_followups');
   }
 
   components.unshift({
@@ -418,7 +433,13 @@ export function validateA2uiMessages(
       for (const comp of uc.components) {
         if (!comp || typeof comp !== 'object') return null;
         const c = comp as Record<string, unknown>;
-        if (typeof c.id !== 'string' || seenIds.has(c.id)) return null;
+        if (
+          typeof c.id !== 'string' ||
+          !/^[A-Za-z_][A-Za-z0-9_]*$/.test(c.id) ||
+          seenIds.has(c.id)
+        ) {
+          return null;
+        }
         seenIds.add(c.id);
         if (
           typeof c.component !== 'string' ||

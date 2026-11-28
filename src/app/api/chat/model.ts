@@ -87,6 +87,7 @@ export function streamChatWithFallback<TOOLS extends ToolSet>(
       for (let i = 0; i < candidates.length; i++) {
         const candidate = candidates[i]!;
         let committed = false;
+        let hasToolResult = false;
         let pendingStepStart: string | null = null;
         let failedBeforeCommit = false;
 
@@ -126,6 +127,14 @@ export function streamChatWithFallback<TOOLS extends ToolSet>(
                 failedBeforeCommit = true;
                 break;
               }
+              if (hasToolResult) {
+                dataStream.write(
+                  formatDataStreamPart('finish_message', {
+                    finishReason: 'stop',
+                  })
+                );
+                return;
+              }
               dataStream.write(
                 formatDataStreamPart(
                   'error',
@@ -152,7 +161,9 @@ export function streamChatWithFallback<TOOLS extends ToolSet>(
                 dataStream.write(
                   formatDataStreamPart(
                     'text',
-                    redactSensitiveOutput(part.textDelta)
+                    redactSensitiveOutput(
+                      part.textDelta.replace(/\{\{a2ui:[^}]+\}\}/gi, '')
+                    )
                   )
                 );
                 break;
@@ -182,6 +193,7 @@ export function streamChatWithFallback<TOOLS extends ToolSet>(
                 );
                 break;
               case 'tool-result': {
+                hasToolResult = true;
                 const toolResultPart = part as {
                   type: 'tool-result';
                   toolCallId: string;
@@ -226,6 +238,14 @@ export function streamChatWithFallback<TOOLS extends ToolSet>(
           }
         } catch (err) {
           console.error(`[CHAT-API] Model ${candidate.id} threw error:`, err);
+          if (hasToolResult) {
+            dataStream.write(
+              formatDataStreamPart('finish_message', {
+                finishReason: 'stop',
+              })
+            );
+            return;
+          }
           if (committed) {
             dataStream.write(
               formatDataStreamPart(

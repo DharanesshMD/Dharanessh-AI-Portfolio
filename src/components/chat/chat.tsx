@@ -136,6 +136,31 @@ const Chat = () => {
     addToolResult,
     append,
   } = useChat({
+    experimental_prepareRequestBody: ({ messages: chatMessages }) => ({
+      messages: chatMessages
+        .filter((m) => m.role === 'user' || m.role === 'assistant')
+        .slice(-20)
+        .map((m) => {
+          const partText = Array.isArray(m.parts)
+            ? m.parts
+                .filter(
+                  (p): p is { type: 'text'; text: string } =>
+                    p.type === 'text' && typeof p.text === 'string'
+                )
+                .map((p) => p.text)
+                .join('\n')
+            : '';
+          const text = (m.content || partText).trim();
+          return {
+            role: m.role,
+            content:
+              text ||
+              (m.role === 'assistant'
+                ? 'Rendered interactive portfolio card.'
+                : ''),
+          };
+        }),
+    }),
     onResponse: (response) => {
       if (response) {
         setLoadingSubmit(false);
