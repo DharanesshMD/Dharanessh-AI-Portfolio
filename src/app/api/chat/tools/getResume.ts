@@ -1,11 +1,23 @@
 import { tool } from 'ai';
 import { z } from 'zod';
+import { buildPortfolioSectionSurface } from '@/lib/a2ui/protocol';
 
 export const getResume = tool({
-  description:
-    'This tool show my resume.',
+  description: 'This tool shows my downloadable resume.',
   parameters: z.object({}),
-  execute: async () => {
-    return "You can download my resume by clicking on the link above.";
-  },
+  execute: async () =>
+    buildPortfolioSectionSurface(
+      'ResumeCard',
+      [
+        {
+          label: 'How can I reach you?',
+          query: 'How can I contact you?',
+        },
+        {
+          label: 'View Experience',
+          query: 'What is your experience?',
+        },
+      ],
+      'You can download my resume by clicking the card above.'
+    ),
 });

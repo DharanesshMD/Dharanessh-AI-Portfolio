@@ -6,6 +6,7 @@ import { getPresentation } from './tools/getPresentation';
 import { getProjects } from './tools/getProjects';
 import { getResume } from './tools/getResume';
 import { getSkills } from './tools/getSkills';
+import { renderA2UI } from './tools/renderA2UI';
 import {
   createCannedDataStreamResponse,
   detectPromptInjection,
@@ -24,6 +25,7 @@ const PORTFOLIO_TOOLS = {
   getResume,
   getContact,
   getSkills,
+  renderA2UI,
 };
 
 export async function POST(req: Request) {

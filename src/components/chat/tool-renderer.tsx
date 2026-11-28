@@ -1,4 +1,7 @@
-// src/components/chat/tool-renderer.tsx
+'use client';
+
+import { isA2uiToolResult } from '@/lib/a2ui/protocol';
+import A2uiSurfaceRenderer from './a2ui-surface-renderer';
 import { Contact } from '../contact';
 import ExperienceCard from '../ExperienceCard';
 import InternshipCard from '../InternshipCard';
@@ -17,18 +20,32 @@ interface ToolInvocationItem {
 interface ToolRendererProps {
   toolInvocations: Array<ToolInvocationItem | null | undefined>;
   messageId?: string;
+  onFollowUp?: (query: string) => void;
 }
 
 export default function ToolRenderer({
   toolInvocations,
+  onFollowUp,
 }: ToolRendererProps) {
   return (
     <div className="w-full transition-all duration-300">
       {toolInvocations.map((tool) => {
         if (!tool) return null;
-        const { toolCallId, toolName } = tool;
+        const { toolCallId, toolName, result } = tool;
 
-        // Return specialized components based on tool name
+        // Render A2UI v1.0 surfaces directly when provided by portfolio or generative tools
+        if (isA2uiToolResult(result)) {
+          return (
+            <div key={toolCallId} className="w-full rounded-lg">
+              <A2uiSurfaceRenderer
+                messages={result.a2uiMessages}
+                onFollowUp={onFollowUp}
+              />
+            </div>
+          );
+        }
+
+        // Legacy fallback rendering by tool name
         switch (toolName) {
           case 'getProjects':
             return (
@@ -88,13 +105,6 @@ export default function ToolRenderer({
               </div>
             );
 
-          // case 'getCrazy':
-          //   return (
-          //     <div key={toolCallId} className="w-full rounded-lg">
-          //       <Crazy />
-          //     </div>
-          //   );
-
           case 'getInternship':
             return (
               <div key={toolCallId} className="w-full rounded-lg">
@@ -102,7 +112,6 @@ export default function ToolRenderer({
               </div>
             );
 
-          // Default renderer for other tools
           default:
             return (
               <div
@@ -116,12 +125,12 @@ export default function ToolRenderer({
                   </span>
                 </div>
                 <div className="mt-2">
-                  {typeof tool.result === 'object' ? (
+                  {typeof result === 'object' ? (
                     <pre className="bg-secondary/20 overflow-x-auto rounded p-3 text-sm">
-                      {JSON.stringify(tool.result, null, 2)}
+                      {JSON.stringify(result, null, 2)}
                     </pre>
                   ) : (
-                    <p>{String(tool.result)}</p>
+                    <p>{String(result)}</p>
                   )}
                 </div>
               </div>

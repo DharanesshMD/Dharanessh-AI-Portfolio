@@ -1,11 +1,23 @@
 import { tool } from 'ai';
 import { z } from 'zod';
+import { buildPortfolioSectionSurface } from '@/lib/a2ui/protocol';
 
 export const getContact = tool({
-  description:
-    'This tool show a my contact informations.',
+  description: 'This tool shows my contact information and links.',
   parameters: z.object({}),
-  execute: async () => {
-    return "Here is my contact informations above, Feel free to contact me I will be happy to answer you 😉";
-  },
+  execute: async () =>
+    buildPortfolioSectionSurface(
+      'ContactCard',
+      [
+        {
+          label: 'Download Resume',
+          query: 'Can I see your resume?',
+        },
+        {
+          label: 'Are you open to roles?',
+          query: 'Are you looking for a job?',
+        },
+      ],
+      'Here is my contact information above—feel free to reach out anytime!'
+    ),
 });

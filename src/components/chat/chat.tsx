@@ -354,6 +354,7 @@ const Chat = () => {
                   isLoading={isLoading}
                   reload={reload}
                   addToolResult={addToolResult}
+                  onFollowUp={submitQuery}
                 />
               </div>
             ) : (

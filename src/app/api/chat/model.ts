@@ -98,7 +98,7 @@ export function streamChatWithFallback<TOOLS extends ToolSet>(
             tools: options.tools,
             toolCallStreaming: true,
             maxSteps: 2,
-            maxTokens: 800,
+            maxTokens: 2500,
             temperature: 0.6,
             abortSignal: options.abortSignal,
           });
