@@ -55,15 +55,26 @@ export function SimplifiedChatView({
   // Only display the first tool (if any)
   const currentTool = toolInvocations.length > 0 ? [toolInvocations[0]] : [];
 
-  const hasTextContent = message.content.trim().length > 0;
+  const hasTextContent =
+    message.content.trim().length > 0 ||
+    Boolean(
+      message.parts?.some(
+        (p) => p.type === 'text' && p.text.trim().length > 0
+      )
+    );
   const hasTools = currentTool.length > 0;
-
-  console.log('currentTool', currentTool);
 
   return (
     <motion.div {...MOTION_CONFIG} className="flex h-full w-full flex-col px-4">
       {/* Single scrollable container for both tool and text content */}
       <div className="custom-scrollbar flex h-full w-full flex-col overflow-y-auto">
+        {!hasTools && !hasTextContent && isLoading && (
+          <div className="w-full">
+            <ChatBubble variant="received">
+              <ChatBubbleMessage isLoading />
+            </ChatBubble>
+          </div>
+        )}
         {/* Tool invocation result - displayed at the top */}
         {hasTools && (
           <div className="mb-4 w-full">

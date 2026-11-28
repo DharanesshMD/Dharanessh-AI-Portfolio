@@ -111,6 +111,7 @@ export async function POST(req: Request) {
         system: SYSTEM_PROMPT_CONTENT,
         messages: validation.messages,
         tools: PORTFOLIO_TOOLS,
+        fallbackQuery: validation.latestUserText,
         abortSignal: req.signal,
         onComplete: slot.release,
       });

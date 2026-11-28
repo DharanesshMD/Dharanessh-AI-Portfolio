@@ -16,7 +16,7 @@ import {
   ChatBubbleMessage,
 } from '@/components/ui/chat/chat-bubble';
 import WelcomeModal from '@/components/welcome-modal';
-import { Clock, Info, Loader2, X } from 'lucide-react';
+import { Clock, Info, Loader2, RotateCcw, X } from 'lucide-react';
 import { GitHubStarButton } from '@/components/ui/github-star-button';
 import HelperBoost from './HelperBoost';
 
@@ -182,6 +182,7 @@ const Chat = () => {
   const [isTalking, setIsTalking] = useState(false);
   const [queuedQueries, setQueuedQueries] = useState<string[]>([]);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [lastFailedQuery, setLastFailedQuery] = useState<string | null>(null);
 
   const isRequestActiveRef = useRef(false);
   const activeQueryRef = useRef<string | null>(null);
@@ -189,6 +190,7 @@ const Chat = () => {
   const cooldownUntilRef = useRef(0);
   const drainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasAutoSubmittedRef = useRef(false);
+  const autoRetriedQueryRef = useRef<string | null>(null);
   const dispatchQueryRef = useRef<(query: string) => void>(() => {});
 
   const scheduleQueueDrain = (delayMs = QUEUE_DRAIN_DELAY_MS) => {
@@ -257,7 +259,6 @@ const Chat = () => {
     }),
     onResponse: (response) => {
       if (response) {
-        setLoadingSubmit(false);
         setIsTalking(true);
         if (videoRef.current) {
           videoRef.current.play().catch((error) => {
@@ -266,7 +267,8 @@ const Chat = () => {
         }
       }
     },
-    onFinish: () => {
+    onFinish: (finishedMsg) => {
+      const finishedQuery = activeQueryRef.current;
       isRequestActiveRef.current = false;
       activeQueryRef.current = null;
       setLoadingSubmit(false);
@@ -274,9 +276,39 @@ const Chat = () => {
       if (videoRef.current) {
         videoRef.current.pause();
       }
+      const msgText =
+        finishedMsg?.content?.trim() ||
+        finishedMsg?.parts
+          ?.filter((p) => p.type === 'text')
+          .map((p) => ('text' in p ? p.text : ''))
+          .join('')
+          .trim() ||
+        '';
+      const msgHasTool = Boolean(
+        finishedMsg?.parts?.some(
+          (p) =>
+            p.type === 'tool-invocation' && p.toolInvocation?.state === 'result'
+        )
+      );
+      if (!msgText && !msgHasTool && finishedQuery) {
+        if (autoRetriedQueryRef.current !== finishedQuery) {
+          autoRetriedQueryRef.current = finishedQuery;
+          setTimeout(() => {
+            if (!isRequestActiveRef.current) {
+              dispatchQueryRef.current(finishedQuery);
+            }
+          }, 500);
+          return;
+        }
+        setLastFailedQuery(finishedQuery);
+      } else {
+        autoRetriedQueryRef.current = null;
+        setLastFailedQuery(null);
+      }
       scheduleQueueDrain(QUEUE_DRAIN_DELAY_MS);
     },
     onError: (error) => {
+      const failedQuery = activeQueryRef.current;
       isRequestActiveRef.current = false;
       activeQueryRef.current = null;
       setLoadingSubmit(false);
@@ -293,11 +325,36 @@ const Chat = () => {
         );
         cooldownUntilRef.current = Date.now() + waitSecs * 1000;
         setCooldownSeconds(waitSecs);
+        if (failedQuery) {
+          setLastFailedQuery(failedQuery);
+          if (
+            !queueRef.current.some(
+              (q) => q.toLowerCase() === failedQuery.toLowerCase()
+            ) &&
+            queueRef.current.length < MAX_QUEUED_QUERIES
+          ) {
+            const nextQueue = [failedQuery, ...queueRef.current];
+            queueRef.current = nextQueue;
+            setQueuedQueries(nextQueue);
+          }
+        }
         toast.warning(parsed.message, { id: 'chat-rate-limit' });
         if (queueRef.current.length > 0) {
           scheduleQueueDrain(waitSecs * 1000 + 250);
         }
+      } else if (
+        failedQuery &&
+        autoRetriedQueryRef.current !== failedQuery
+      ) {
+        autoRetriedQueryRef.current = failedQuery;
+        toast.info('Retrying connection...', { id: 'chat-auto-retry' });
+        setTimeout(() => {
+          if (!isRequestActiveRef.current) {
+            dispatchQueryRef.current(failedQuery);
+          }
+        }, 700);
       } else {
+        if (failedQuery) setLastFailedQuery(failedQuery);
         toast.error(`Error: ${parsed.message}`);
         if (queueRef.current.length > 0) {
           scheduleQueueDrain(1_000);
@@ -316,6 +373,7 @@ const Chat = () => {
       clearTimeout(drainTimerRef.current);
       drainTimerRef.current = null;
     }
+    setLastFailedQuery(null);
     isRequestActiveRef.current = true;
     activeQueryRef.current = query;
     setLoadingSubmit(true);
@@ -326,7 +384,12 @@ const Chat = () => {
   };
   dispatchQueryRef.current = dispatchQuery;
 
-  const { currentAIMessage, latestUserMessage, hasActiveTool } = useMemo(() => {
+  const {
+    currentAIMessage,
+    latestUserMessage,
+    hasActiveTool,
+    hasRenderableAI,
+  } = useMemo(() => {
     const latestAIMessageIndex = messages.findLastIndex(
       (m) => m.role === 'assistant'
     );
@@ -340,7 +403,12 @@ const Chat = () => {
       latestUserMessage:
         latestUserMessageIndex !== -1 ? messages[latestUserMessageIndex] : null,
       hasActiveTool: false,
+      hasRenderableAI: false,
     };
+
+    if (latestAIMessageIndex < latestUserMessageIndex) {
+      result.currentAIMessage = null;
+    }
 
     if (result.currentAIMessage) {
       result.hasActiveTool =
@@ -349,10 +417,15 @@ const Chat = () => {
             part.type === 'tool-invocation' &&
             part.toolInvocation?.state === 'result'
         ) || false;
-    }
 
-    if (latestAIMessageIndex < latestUserMessageIndex) {
-      result.currentAIMessage = null;
+      const hasText = Boolean(
+        result.currentAIMessage.content?.trim() ||
+          result.currentAIMessage.parts?.some(
+            (part) => part.type === 'text' && Boolean(part.text?.trim())
+          )
+      );
+
+      result.hasRenderableAI = result.hasActiveTool || hasText;
     }
 
     return result;
@@ -507,12 +580,21 @@ const Chat = () => {
     }
   };
 
+  const isPendingResponse = loadingSubmit || isLoading || isToolInProgress;
+
   // Check if this is the initial empty state (no messages)
   const isEmptyState =
-    !currentAIMessage && !latestUserMessage && !loadingSubmit;
+    !currentAIMessage && !latestUserMessage && !isPendingResponse;
 
   // Calculate header height based on hasActiveTool
   const headerHeight = hasActiveTool ? 100 : 180;
+
+  const retryText =
+    lastFailedQuery ||
+    (typeof latestUserMessage?.content === 'string'
+      ? latestUserMessage.content
+      : '') ||
+    '';
 
   return (
     <div className="relative h-screen overflow-hidden">
@@ -591,7 +673,7 @@ const Chat = () => {
               >
                 <ChatLanding submitQuery={submitQuery} />
               </motion.div>
-            ) : currentAIMessage ? (
+            ) : currentAIMessage && (hasRenderableAI || isPendingResponse) ? (
               <div className="pb-4">
                 <SimplifiedChatView
                   message={currentAIMessage}
@@ -601,15 +683,46 @@ const Chat = () => {
                   onFollowUp={submitQuery}
                 />
               </div>
+            ) : isPendingResponse ? (
+              <motion.div
+                key="loading"
+                {...MOTION_CONFIG}
+                className="px-4 pt-18"
+              >
+                <ChatBubble variant="received">
+                  <ChatBubbleMessage isLoading />
+                </ChatBubble>
+              </motion.div>
             ) : (
-              loadingSubmit && (
+              latestUserMessage && (
                 <motion.div
-                  key="loading"
+                  key="retry-fallback"
                   {...MOTION_CONFIG}
                   className="px-4 pt-18"
                 >
                   <ChatBubble variant="received">
-                    <ChatBubbleMessage isLoading />
+                    <ChatBubbleMessage>
+                      <div className="flex flex-wrap items-center gap-3 text-sm">
+                        <span>
+                          {cooldownSeconds > 0
+                            ? `Rate-limit cooldown — retrying in ${cooldownSeconds}s.`
+                            : 'No response received — click Retry to ask again.'}
+                        </span>
+                        {retryText && cooldownSeconds === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              autoRetriedQueryRef.current = null;
+                              submitQuery(retryText);
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0171E3] px-3 py-1 text-xs font-medium text-white hover:bg-blue-600"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            Retry
+                          </button>
+                        )}
+                      </div>
+                    </ChatBubbleMessage>
                   </ChatBubble>
                 </motion.div>
               )
