@@ -5,20 +5,17 @@ import Image from 'next/image';
 import React from 'react';
 
 export function Presentation() {
-  // Personal information
   const profile = {
     name: 'Dharanessh M D',
-    age: '25 years old',
+    role: 'AI/ML Engineer · Founding AI Engineer',
     location: 'Bangalore, India',
-    // Add a newline character after the emoji
     description:
-      "I'm Dharanessh, also known as Dharun. I'm a full-stack developer specializing in AI. I’ve worked at Fidelity Investments and now building AI SaaS tools. I'm passionate about AI, tech, entrepreneurship, and clean, scalable software.",
+      "I'm Dharanessh (Dharun), an AI/ML Engineer and Founding AI Engineer at KronosX AI Labs. I orchestrate multi-agent AI systems with LangGraph and LlamaIndex, build production RAG pipelines, and ship 0→1 AI-native products—after previously building scalable ML systems at Fidelity Investments and conversational AI interfaces at 21K School.",
     src: '/dharun.png',
     fallbackSrc:
       'https://images.unsplash.com/photo-1499209974431-9dddcece7f88?q=80&w=2500&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
   };
 
-  // Animation variants for text elements
   const textVariants = {
     hidden: { opacity: 0, y: 20 },
     visible: {
@@ -28,7 +25,6 @@ export function Presentation() {
     },
   };
 
-  // Animation for the entire paragraph rather than word-by-word
   const paragraphAnimation = {
     hidden: { opacity: 0, y: 20 },
     visible: {
@@ -61,7 +57,6 @@ export function Presentation() {
                 height={500}
                 className="h-full w-full object-cover object-center"
                 onError={(e) => {
-                  // Fallback to placeholder if image fails to load
                   const target = e.target as HTMLImageElement;
                   target.src = profile.fallbackSrc;
                 }}
@@ -81,7 +76,7 @@ export function Presentation() {
               {profile.name}
             </h1>
             <div className="mt-1 flex flex-col gap-1 md:flex-row md:items-center md:gap-4">
-              <p className="text-muted-foreground">{profile.age}</p>
+              <p className="text-muted-foreground">{profile.role}</p>
               <div className="bg-border hidden h-1.5 w-1.5 rounded-full md:block" />
               <p className="text-muted-foreground">{profile.location}</p>
             </div>
@@ -103,16 +98,20 @@ export function Presentation() {
             transition={{ delay: 0.6, duration: 0.5 }}
             className="mt-4 flex flex-wrap gap-2"
           >
-            {['AI', 'Developer', 'Bangalore', 'PC Gamer', 'SaaS Builder'].map(
-              (tag) => (
-                <span
-                  key={tag}
-                  className="bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"
-                >
-                  {tag}
-                </span>
-              )
-            )}
+            {[
+              'AI/ML Engineer',
+              'Founding AI Engineer',
+              'LangGraph & LlamaIndex',
+              'RAG Pipelines',
+              'Bangalore',
+            ].map((tag) => (
+              <span
+                key={tag}
+                className="bg-secondary text-secondary-foreground rounded-full px-3 py-1 text-sm"
+              >
+                {tag}
+              </span>
+            ))}
           </motion.div>
         </div>
       </div>

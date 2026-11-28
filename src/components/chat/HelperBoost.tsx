@@ -95,10 +95,11 @@ const questionsByCategory = [
   },
   {
     id: 'skills',
-    name: 'Skills',
+    name: 'Skills & Experience',
     icon: GraduationCapIcon,
     questions: [
       'What are your skills?',
+      'What are you building at KronosX AI Labs?',
       'How was your experience at Fidelity Investments?',
     ],
   },

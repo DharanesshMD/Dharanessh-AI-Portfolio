@@ -9,10 +9,10 @@ export function Resume() {
   // Resume details
   const resumeDetails = {
     title: "Dharanessh's Resume",
-    description: 'Full Stack Developer • AI Specialist',
+    description: 'AI/ML Engineer • Founding AI Engineer',
     fileType: 'PDF',
-    lastUpdated: 'August 2025',
-    fileSize: '0.2 MB',
+    lastUpdated: 'November 2026',
+    fileSize: '0.15 MB',
     previewImageSrc: '/resume_dharanessh_preview.png',
     downloadUrl: '/DharanesshMDResume.pdf',
   };

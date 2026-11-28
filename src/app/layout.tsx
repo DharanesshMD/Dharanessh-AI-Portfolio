@@ -13,34 +13,34 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Dharanessh AI Portfolio",
-  description: "Interactive portfolio with an AI-powered Memoji that answers questions about me, my skills, and my experience",
+  title: "Dharanessh M D — AI/ML Engineer Portfolio",
+  description: "Interactive AI portfolio of Dharanessh M D, AI/ML Engineer and Founding AI Engineer specializing in Multi-Agent Systems, RAG pipelines, and LLM applications",
   keywords: [
-    "Dharun", 
-    "Portfolio", 
-    "Developer", 
-    "AI", 
-    "Interactive", 
-    "Memoji", 
-    "Web Development",
-    "Full Stack",
-    "Next.js",
-    "React"
+    "Dharanessh M D",
+    "Dharun",
+    "AI/ML Engineer",
+    "Founding AI Engineer",
+    "Multi-Agent Systems",
+    "LangGraph",
+    "RAG",
+    "LLM",
+    "Portfolio",
+    "Next.js"
   ],
   authors: [
     {
-      name: "Dharunessh M D",
+      name: "Dharanessh M D",
       url: "https://dharanessh-ai-portfolio.vercel.app/",
     },
   ],
-  creator: "Dharunessh M D",
+  creator: "Dharanessh M D",
   openGraph: {
     type: "website",
     locale: "en_US",
     url: "https://dharanessh-ai-portfolio.vercel.app/",
-    title: "Dharun Portfolio",
-    description: "Interactive portfolio with an AI-powered Memoji that answers questions about me",
-    siteName: "Dharun Portfolio",
+    title: "Dharanessh M D — AI/ML Engineer Portfolio",
+    description: "Interactive AI portfolio showcasing multi-agent systems, RAG pipelines, and AI/ML engineering work",
+    siteName: "Dharanessh AI Portfolio",
   },
   // twitter: {
   //   card: "summary_large_image",

@@ -8,7 +8,7 @@ export const getPresentation = tool({
   execute: async () => {
     return {
       presentation:
-        "I'm Dharanessh M D, a full-stack AI engineer passionate about building smart, scalable software. I studied Computer Science at Anna University and recently worked at Fidelity Investments, where I optimized microservices, APIs, and Snowflake queries. Now, I’m building AI-driven SaaS products and diving deep into cloud, system design, and automation. I’m all about shipping clean code, learning fast, and turning ideas into reality.",
+        "I'm Dharanessh M D (Dharun), an AI/ML Engineer and Founding AI Engineer at KronosX AI Labs in Bangalore. I architect multi-agent AI systems with LangGraph and LlamaIndex, build production RAG pipelines, and ship 0→1 AI-native products—after previously building scalable ML systems at Fidelity Investments and conversational AI interfaces at 21K School.",
     };
   },
 });

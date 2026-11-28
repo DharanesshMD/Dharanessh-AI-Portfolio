@@ -3,84 +3,77 @@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { motion } from 'framer-motion';
-import { Code, Cpu, PenTool, Users } from 'lucide-react';
+import { Award, Cloud, Code, Cpu, Layers } from 'lucide-react';
 
 const Skills = () => {
   const skillsData = [
     {
-      category: 'Frontend Development',
+      category: 'AI & ML Engineering',
+      icon: <Cpu className="h-5 w-5" />,
+      skills: [
+        'Multi-Agent Systems',
+        'LangGraph',
+        'LlamaIndex',
+        'RAG Pipelines',
+        'Prompt Engineering',
+        'LLMs',
+        'AI Agents',
+        'MCP',
+      ],
+    },
+    {
+      category: 'ML Frameworks & Data',
+      icon: <Layers className="h-5 w-5" />,
+      skills: [
+        'PyTorch',
+        'TensorFlow',
+        'Scikit-learn',
+        'Hugging Face',
+        'LoRA Fine-Tuning',
+        'Pandas',
+        'NumPy',
+      ],
+    },
+    {
+      category: 'Programming & Full-Stack',
       icon: <Code className="h-5 w-5" />,
       skills: [
-        'HTML',
-        'CSS',
-        'JavaScript/TypeScript',
-        'Tailwind CSS',
-        'Bootstrap',
-        'Angular',
+        'Python',
+        'TypeScript',
+        'JavaScript',
+        'SQL',
+        'FastAPI',
         'Next.js',
-        'React',
-        'Vercel AI SDK',
-        'Gsap',
+        'React.js',
+        'Node.js',
+        'REST APIs',
       ],
-      color: 'bg-blue-50 text-blue-600 border border-blue-200',
     },
     {
-      category: 'Backend & Systems',
-      icon: <Cpu className="h-5 w-5" />,
+      category: 'Cloud & Infrastructure',
+      icon: <Cloud className="h-5 w-5" />,
       skills: [
-        'Python',
-        'Typescript',
-        'Java',
-        'Django',
-        'Node.js',
-        'Spring Boot',
-        'Git',
-        'GitHub',
-        'Docker',
+        'AWS',
         'GCP',
         'Snowflake',
+        'MongoDB',
+        'Vector DBs (Chroma / Pinecone)',
+        'Git',
+        'Docker',
+        'CI/CD',
       ],
-      color: 'bg-emerald-50 text-emerald-600 border border-emerald-200',
     },
     {
-      category: 'Design & Creative Tools',
-      icon: <PenTool className="h-5 w-5" />,
-      skills: ['Figma', 'Davinci Code', 'Illustrator', 'Canva', 'Keynote','After Effects'],
-      color: 'bg-indigo-50 text-indigo-600 border border-indigo-200',
-    },
-    {
-      category: 'Soft Skills',
-      icon: <Users className="h-5 w-5" />,
+      category: 'Certifications',
+      icon: <Award className="h-5 w-5" />,
       skills: [
-        'Communication',
-        'Problem-Solving',
-        'Adaptability',
-        'Learning Agility',
-        'Teamwork',
-        'Creativity',
-        'Focus',
+        'Microsoft Certified: Agentic AI Business Solutions Architect (In Progress)',
+        'Generative AI with Large Language Models (Coursera)',
+        'Python for Machine Learning & Data Science (Udemy)',
       ],
-      color: 'bg-amber-50 text-amber-600 border border-amber-200',
-    },
-    {
-      category: 'AI & Fullstack Engineering',
-      icon: <Cpu className="h-5 w-5" />,
-      skills: [
-        'LLM Providers (ChatGPT, Whisper, Gemini, Groq, Mistral & Claude)',
-        'AI Agents',
-        'Prompt engineering',
-        'Vector databases (Weaviate, Pinecone)',
-        'RAG (Retrieval-Augmented Generation)',
-        'Tool routing & calling',
-        'Hugging Face Transformers',
-        'Supabase',
-        'Prisma',
-      ],
-      color: 'bg-purple-50 text-purple-600 border border-purple-200',
     },
   ];
 
-  // Animation variants
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -158,7 +151,7 @@ const Skills = () => {
                         transition: { duration: 0.2 },
                       }}
                     >
-                      <Badge className={`border px-3 py-1.5 font-normal`}>
+                      <Badge className="border px-3 py-1.5 font-normal">
                         {skill}
                       </Badge>
                     </motion.div>
