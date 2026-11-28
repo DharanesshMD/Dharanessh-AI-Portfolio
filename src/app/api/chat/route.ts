@@ -1,63 +1,81 @@
-import { openai } from '@ai-sdk/openai';
-import { streamText } from 'ai';
-import { SYSTEM_PROMPT } from './prompt';
+import { streamChatWithFallback } from './model';
+import { SYSTEM_PROMPT_CONTENT } from './prompt';
 import { getContact } from './tools/getContact';
-import { getCrazy } from './tools/getCrazy';
-import { getInternship } from './tools/getIntership';
+import { getExperience } from './tools/getExperience';
 import { getPresentation } from './tools/getPresentation';
 import { getProjects } from './tools/getProjects';
 import { getResume } from './tools/getResume';
 import { getSkills } from './tools/getSkills';
-import { getSports } from './tools/getSport';
+import {
+  createCannedDataStreamResponse,
+  detectPromptInjection,
+  isAllowedOrigin,
+  parseAndValidateChatBody,
+  SAFE_INJECTION_REFUSAL,
+} from '@/lib/chat-security';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 export const maxDuration = 30;
 
-// ❌ Pas besoin de l'export ici, Next.js n'aime pas ça
-function errorHandler(error: unknown) {
-  if (error == null) {
-    return 'Unknown error';
-  }
-  if (typeof error === 'string') {
-    return error;
-  }
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return JSON.stringify(error);
-}
+const PORTFOLIO_TOOLS = {
+  getProjects,
+  getPresentation,
+  getExperience,
+  getResume,
+  getContact,
+  getSkills,
+};
 
 export async function POST(req: Request) {
   try {
-    const { messages } = await req.json();
-    console.log('[CHAT-API] Incoming messages:', messages);
+    if (!isAllowedOrigin(req)) {
+      return new Response(
+        JSON.stringify({ error: 'Origin not permitted.' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
 
-    messages.unshift(SYSTEM_PROMPT);
+    const clientIp = getClientIp(req);
+    const rate = checkRateLimit(clientIp);
+    if (!rate.allowed) {
+      return new Response(
+        JSON.stringify({
+          error: 'Too many requests. Please slow down and try again shortly.',
+        }),
+        {
+          status: 429,
+          headers: {
+            'Content-Type': 'application/json',
+            'Retry-After': String(rate.retryAfterSeconds),
+          },
+        }
+      );
+    }
 
-    const tools = {
-      getProjects,
-      getPresentation,
-      getResume,
-      getContact,
-      getSkills,
-      getSports,
-      getCrazy,
-      getInternship,
-    };
+    const validation = await parseAndValidateChatBody(req);
+    if (!validation.ok) {
+      return new Response(JSON.stringify({ error: validation.error }), {
+        status: validation.status,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
 
-    const result = streamText({
-      model: openai('gpt-4o-mini'),
-      messages,
-      toolCallStreaming: true,
-      tools,
-      maxSteps: 2,
-    });
+    if (detectPromptInjection(validation.latestUserText)) {
+      console.warn('[CHAT-API] Blocked prompt injection attempt from:', clientIp);
+      return createCannedDataStreamResponse(SAFE_INJECTION_REFUSAL);
+    }
 
-    return result.toDataStreamResponse({
-      getErrorMessage: errorHandler,
+    return streamChatWithFallback({
+      system: SYSTEM_PROMPT_CONTENT,
+      messages: validation.messages,
+      tools: PORTFOLIO_TOOLS,
+      abortSignal: req.signal,
     });
   } catch (err) {
-    console.error('Global error:', err);
-    const errorMessage = errorHandler(err);
-    return new Response(errorMessage, { status: 500 });
+    console.error('[CHAT-API] Unhandled error:', err);
+    return new Response(
+      JSON.stringify({ error: 'Unable to process chat request right now.' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    );
   }
 }

@@ -103,16 +103,25 @@ export default function ChatMessageContent({
                       <ol className="my-4 list-decimal pl-6">{children}</ol>
                     ),
                     li: ({ children }) => <li className="my-1">{children}</li>,
-                    a: ({ href, children }) => (
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-500 hover:underline"
-                      >
-                        {children}
-                      </a>
-                    ),
+                    a: ({ href, children }) => {
+                      const isSafeHref =
+                        typeof href === 'string' &&
+                        (/^(https?:|mailto:)/i.test(href) ||
+                          href.startsWith('/'));
+                      if (!isSafeHref) {
+                        return <span>{children}</span>;
+                      }
+                      return (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-500 hover:underline"
+                        >
+                          {children}
+                        </a>
+                      );
+                    },
                   }}
                 >
                   {content}

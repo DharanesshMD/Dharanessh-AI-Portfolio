@@ -25,7 +25,7 @@ This project was built using a modern, full-stack approach:
 
 - **Framework:** [Next.js](https://nextjs.org/)
 - **UI:** [React](https://react.dev/), [TypeScript](https://www.typescriptlang.org/), [Tailwind CSS](https://tailwindcss.com/), [Shadcn/ui](https://ui.shadcn.com/), [Framer Motion](https://www.framer.com/motion/)
-- **AI & Backend:** [Vercel AI SDK](https://sdk.vercel.ai/), [Next.js API Routes](https://nextjs.org/docs/api-routes/introduction), [OpenAI GPT-4o-mini](https://openai.com/gpt-4o/)
+- **AI & Backend:** [Vercel AI SDK](https://sdk.vercel.ai/), [Next.js API Routes](https://nextjs.org/docs/api-routes/introduction), [Groq (`openai/gpt-oss-120b`)](https://groq.com/) (with `openai/gpt-oss-20b` & OpenRouter `:free` fallback)
 
 The AI uses a tool-calling mechanism to dynamically pull specific information like my resume, projects, or contact details.
 
@@ -45,9 +45,10 @@ Want to see how it works under the hood?
     ```
 
 3.  **Set up environment variables:**
-    Create a `.env.local` file in the root and add your OpenAI API key:
+    Create a `.env.local` file in the root and add your Groq (and optional OpenRouter `:free` fallback) API keys:
     ```env
-    OPENAI_API_KEY="your_openai_api_key_here"
+    GROQ_API_KEY="your_groq_api_key_here"
+    OPENROUTER_API_KEY="your_openrouter_api_key_here"
     ```
 
 4.  **Run the development server:**
