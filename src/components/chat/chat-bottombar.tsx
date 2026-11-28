@@ -16,6 +16,8 @@ interface ChatBottombarProps {
   stop: () => void;
   input: string;
   isToolInProgress: boolean;
+  queuedCount?: number;
+  cooldownSeconds?: number;
 }
 
 export default function ChatBottombar({
@@ -25,14 +27,26 @@ export default function ChatBottombar({
   isLoading,
   stop,
   isToolInProgress,
+  queuedCount = 0,
+  cooldownSeconds = 0,
 }: ChatBottombarProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
+
+  const isQueueFull = queuedCount >= 3;
+  const placeholder =
+    cooldownSeconds > 0
+      ? `Please wait ${cooldownSeconds}s...`
+      : isToolInProgress || isLoading
+        ? queuedCount > 0
+          ? `Generating... (${queuedCount} queued)`
+          : 'Generating reply... click options or type to queue'
+        : 'Ask me anything';
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (
       e.key === 'Enter' &&
       !e.nativeEvent.isComposing &&
-      !isToolInProgress &&
+      !isQueueFull &&
       input.trim()
     ) {
       e.preventDefault();
@@ -60,19 +74,17 @@ export default function ChatBottombar({
             value={input}
             onChange={handleInputChange}
             onKeyDown={handleKeyPress}
-            placeholder={
-              isToolInProgress ? 'Tool is in progress...' : 'Ask me anything'
-            }
+            placeholder={placeholder}
             className="text-md w-full border-none bg-transparent text-black placeholder:text-gray-500 focus:outline-none"
-            disabled={isToolInProgress || isLoading}
+            disabled={isQueueFull}
           />
 
           <button
             type="submit"
-            disabled={isLoading || !input.trim() || isToolInProgress}
+            disabled={isLoading ? false : !input.trim() || isQueueFull}
             className="flex items-center justify-center rounded-full bg-[#0171E3] p-2 text-white disabled:opacity-50"
             onClick={(e) => {
-              if (isLoading) {
+              if (isLoading && !input.trim()) {
                 e.preventDefault();
                 stop();
               }

@@ -14,7 +14,11 @@ import {
   parseAndValidateChatBody,
   SAFE_INJECTION_REFUSAL,
 } from '@/lib/chat-security';
-import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import {
+  acquireConcurrencySlot,
+  checkRateLimit,
+  getClientIp,
+} from '@/lib/rate-limit';
 
 export const maxDuration = 30;
 
@@ -38,41 +42,82 @@ export async function POST(req: Request) {
     }
 
     const clientIp = getClientIp(req);
-    const rate = checkRateLimit(clientIp);
-    if (!rate.allowed) {
+    const slot = acquireConcurrencySlot(clientIp);
+    if (!slot.allowed) {
       return new Response(
         JSON.stringify({
-          error: 'Too many requests. Please slow down and try again shortly.',
+          error: `A response is already in progress. Please wait ${slot.retryAfterSeconds}s before sending another request.`,
+          code: 'CONCURRENT_REQUEST',
+          retryAfterSeconds: slot.retryAfterSeconds,
+        }),
+        {
+          status: 429,
+          headers: {
+            'Content-Type': 'application/json',
+            'Retry-After': String(slot.retryAfterSeconds),
+          },
+        }
+      );
+    }
+
+    const rate = checkRateLimit(clientIp);
+    if (!rate.allowed) {
+      slot.release();
+      const waitMsg =
+        rate.reason === 'short_burst'
+          ? `Slow down a moment — please wait ${rate.retryAfterSeconds}s before trying another option.`
+          : `Too many requests. Please wait ${rate.retryAfterSeconds}s and try again.`;
+      return new Response(
+        JSON.stringify({
+          error: waitMsg,
+          code: rate.reason ?? 'RATE_LIMITED',
+          retryAfterSeconds: rate.retryAfterSeconds,
         }),
         {
           status: 429,
           headers: {
             'Content-Type': 'application/json',
             'Retry-After': String(rate.retryAfterSeconds),
+            'X-RateLimit-Limit': String(rate.limit),
+            'X-RateLimit-Remaining': '0',
+            'X-RateLimit-Reset': String(rate.resetEpochSeconds),
           },
         }
       );
     }
 
-    const validation = await parseAndValidateChatBody(req);
-    if (!validation.ok) {
-      return new Response(JSON.stringify({ error: validation.error }), {
-        status: validation.status,
-        headers: { 'Content-Type': 'application/json' },
+    req.signal.addEventListener('abort', slot.release, { once: true });
+
+    try {
+      const validation = await parseAndValidateChatBody(req);
+      if (!validation.ok) {
+        slot.release();
+        return new Response(JSON.stringify({ error: validation.error }), {
+          status: validation.status,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (detectPromptInjection(validation.latestUserText)) {
+        slot.release();
+        console.warn(
+          '[CHAT-API] Blocked prompt injection attempt from:',
+          clientIp
+        );
+        return createCannedDataStreamResponse(SAFE_INJECTION_REFUSAL);
+      }
+
+      return streamChatWithFallback({
+        system: SYSTEM_PROMPT_CONTENT,
+        messages: validation.messages,
+        tools: PORTFOLIO_TOOLS,
+        abortSignal: req.signal,
+        onComplete: slot.release,
       });
+    } catch (innerErr) {
+      slot.release();
+      throw innerErr;
     }
-
-    if (detectPromptInjection(validation.latestUserText)) {
-      console.warn('[CHAT-API] Blocked prompt injection attempt from:', clientIp);
-      return createCannedDataStreamResponse(SAFE_INJECTION_REFUSAL);
-    }
-
-    return streamChatWithFallback({
-      system: SYSTEM_PROMPT_CONTENT,
-      messages: validation.messages,
-      tools: PORTFOLIO_TOOLS,
-      abortSignal: req.signal,
-    });
   } catch (err) {
     console.error('[CHAT-API] Unhandled error:', err);
     return new Response(

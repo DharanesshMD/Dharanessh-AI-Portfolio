@@ -16,9 +16,67 @@ import {
   ChatBubbleMessage,
 } from '@/components/ui/chat/chat-bubble';
 import WelcomeModal from '@/components/welcome-modal';
-import { Info } from 'lucide-react';
+import { Clock, Info, Loader2, X } from 'lucide-react';
 import { GitHubStarButton } from '@/components/ui/github-star-button';
 import HelperBoost from './HelperBoost';
+
+const MAX_QUEUED_QUERIES = 3;
+const QUEUE_DRAIN_DELAY_MS = 650;
+const DEFAULT_COOLDOWN_SECONDS = 5;
+
+function parseChatError(rawMessage: string): {
+  message: string;
+  retryAfterSeconds?: number;
+  isRateLimit: boolean;
+} {
+  const trimmed = (rawMessage || '').trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as {
+        error?: unknown;
+        retryAfterSeconds?: unknown;
+        code?: unknown;
+      };
+      const message =
+        typeof parsed.error === 'string' && parsed.error.trim().length > 0
+          ? parsed.error
+          : 'Too many requests. Please wait a moment and try again.';
+      const retryAfterSeconds =
+        typeof parsed.retryAfterSeconds === 'number' &&
+        Number.isFinite(parsed.retryAfterSeconds)
+          ? Math.max(1, Math.ceil(parsed.retryAfterSeconds))
+          : undefined;
+      const isRateLimit =
+        Boolean(retryAfterSeconds) ||
+        parsed.code === 'CONCURRENT_REQUEST' ||
+        parsed.code === 'short_burst' ||
+        parsed.code === 'minute_limit' ||
+        parsed.code === 'hourly_limit' ||
+        /rate|wait|slow down|already in progress|too many/i.test(message);
+      return { message, retryAfterSeconds, isRateLimit };
+    } catch {
+      // fall through to string inspection
+    }
+  }
+
+  const lower = trimmed.toLowerCase();
+  const isRateLimit =
+    lower.includes('429') ||
+    lower.includes('too many requests') ||
+    lower.includes('rate-limit') ||
+    lower.includes('rate limit') ||
+    lower.includes('slow down') ||
+    lower.includes('already in progress');
+
+  const match = trimmed.match(/(\d+)\s*s\b/i);
+  const retryAfterSeconds = match ? Number(match[1]) : undefined;
+
+  return {
+    message: trimmed || 'Unable to reach chat right now. Please try again.',
+    retryAfterSeconds,
+    isRateLimit,
+  };
+}
 
 // ClientOnly component for client-side rendering
 const ClientOnly = ({ children }: { children: React.ReactNode }) => {
@@ -122,6 +180,42 @@ const Chat = () => {
   const [autoSubmitted, setAutoSubmitted] = useState(false);
   const [loadingSubmit, setLoadingSubmit] = useState(false);
   const [isTalking, setIsTalking] = useState(false);
+  const [queuedQueries, setQueuedQueries] = useState<string[]>([]);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+  const isRequestActiveRef = useRef(false);
+  const activeQueryRef = useRef<string | null>(null);
+  const queueRef = useRef<string[]>([]);
+  const cooldownUntilRef = useRef(0);
+  const drainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasAutoSubmittedRef = useRef(false);
+  const dispatchQueryRef = useRef<(query: string) => void>(() => {});
+
+  const scheduleQueueDrain = (delayMs = QUEUE_DRAIN_DELAY_MS) => {
+    if (drainTimerRef.current) {
+      clearTimeout(drainTimerRef.current);
+      drainTimerRef.current = null;
+    }
+
+    if (queueRef.current.length === 0) return;
+
+    const cooldownRemainingMs = Math.max(0, cooldownUntilRef.current - Date.now());
+    const effectiveDelay = Math.max(delayMs, cooldownRemainingMs + 150);
+
+    drainTimerRef.current = setTimeout(() => {
+      drainTimerRef.current = null;
+      if (isRequestActiveRef.current) return;
+      if (cooldownUntilRef.current > Date.now()) {
+        scheduleQueueDrain(QUEUE_DRAIN_DELAY_MS);
+        return;
+      }
+      const [nextQuery, ...rest] = queueRef.current;
+      if (!nextQuery) return;
+      queueRef.current = rest;
+      setQueuedQueries(rest);
+      dispatchQueryRef.current(nextQuery);
+    }, effectiveDelay);
+  };
 
   const {
     messages,
@@ -173,26 +267,64 @@ const Chat = () => {
       }
     },
     onFinish: () => {
+      isRequestActiveRef.current = false;
+      activeQueryRef.current = null;
       setLoadingSubmit(false);
       setIsTalking(false);
       if (videoRef.current) {
         videoRef.current.pause();
       }
+      scheduleQueueDrain(QUEUE_DRAIN_DELAY_MS);
     },
     onError: (error) => {
+      isRequestActiveRef.current = false;
+      activeQueryRef.current = null;
       setLoadingSubmit(false);
       setIsTalking(false);
       if (videoRef.current) {
         videoRef.current.pause();
       }
+      const parsed = parseChatError(error.message);
       console.error('Chat error:', error.message, error.cause);
-      toast.error(`Error: ${error.message}`);
+      if (parsed.isRateLimit) {
+        const waitSecs = Math.min(
+          60,
+          Math.max(2, parsed.retryAfterSeconds ?? DEFAULT_COOLDOWN_SECONDS)
+        );
+        cooldownUntilRef.current = Date.now() + waitSecs * 1000;
+        setCooldownSeconds(waitSecs);
+        toast.warning(parsed.message, { id: 'chat-rate-limit' });
+        if (queueRef.current.length > 0) {
+          scheduleQueueDrain(waitSecs * 1000 + 250);
+        }
+      } else {
+        toast.error(`Error: ${parsed.message}`);
+        if (queueRef.current.length > 0) {
+          scheduleQueueDrain(1_000);
+        }
+      }
     },
     onToolCall: (tool) => {
       const toolName = tool.toolCall.toolName;
       console.log('Tool call:', toolName);
     },
   });
+
+  const dispatchQuery = (query: string) => {
+    if (isRequestActiveRef.current) return;
+    if (drainTimerRef.current) {
+      clearTimeout(drainTimerRef.current);
+      drainTimerRef.current = null;
+    }
+    isRequestActiveRef.current = true;
+    activeQueryRef.current = query;
+    setLoadingSubmit(true);
+    append({
+      role: 'user',
+      content: query,
+    });
+  };
+  dispatchQueryRef.current = dispatchQuery;
 
   const { currentAIMessage, latestUserMessage, hasActiveTool } = useMemo(() => {
     const latestAIMessageIndex = messages.findLastIndex(
@@ -236,14 +368,97 @@ const Chat = () => {
       )
   );
 
-  const submitQuery = (query: string) => {
-    if (!query.trim() || isToolInProgress) return;
-    setLoadingSubmit(true);
-    append({
-      role: 'user',
-      content: query,
-    });
+  const submitQuery = (rawQuery: string) => {
+    const query = rawQuery.trim();
+    if (!query) return;
+
+    const normalized = query.toLowerCase();
+    const isBusy =
+      isRequestActiveRef.current ||
+      loadingSubmit ||
+      isLoading ||
+      isToolInProgress;
+    const isCoolingDown = cooldownUntilRef.current > Date.now();
+
+    if (isBusy || isCoolingDown) {
+      const isDuplicate =
+        activeQueryRef.current?.toLowerCase() === normalized ||
+        queueRef.current.some((item) => item.toLowerCase() === normalized);
+
+      if (isDuplicate) {
+        toast.info('Already running or queued — please wait for this response.', {
+          id: 'chat-queue-status',
+        });
+        return;
+      }
+
+      if (queueRef.current.length >= MAX_QUEUED_QUERIES) {
+        toast.warning(
+          `Please wait — max ${MAX_QUEUED_QUERIES} questions can be queued at once.`,
+          { id: 'chat-queue-status' }
+        );
+        return;
+      }
+
+      const nextQueue = [...queueRef.current, query];
+      queueRef.current = nextQueue;
+      setQueuedQueries(nextQueue);
+
+      if (isCoolingDown && !isBusy) {
+        const waitSecs = Math.max(
+          1,
+          Math.ceil((cooldownUntilRef.current - Date.now()) / 1000)
+        );
+        toast.info(
+          `Cooling down (${waitSecs}s) — queued and will run automatically.`,
+          { id: 'chat-queue-status' }
+        );
+      } else {
+        toast.info(
+          `Queued (${nextQueue.length}/${MAX_QUEUED_QUERIES}) — running right after this reply.`,
+          { id: 'chat-queue-status' }
+        );
+      }
+      return;
+    }
+
+    dispatchQuery(query);
   };
+
+  const clearQueue = () => {
+    if (drainTimerRef.current) {
+      clearTimeout(drainTimerRef.current);
+      drainTimerRef.current = null;
+    }
+    queueRef.current = [];
+    setQueuedQueries([]);
+  };
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const interval = setInterval(() => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((cooldownUntilRef.current - Date.now()) / 1000)
+      );
+      setCooldownSeconds(remaining);
+      if (remaining === 0) {
+        clearInterval(interval);
+        if (!isRequestActiveRef.current && queueRef.current.length > 0) {
+          scheduleQueueDrain(150);
+        }
+      }
+    }, 500);
+    return () => clearInterval(interval);
+  }, [cooldownSeconds]);
+
+  useEffect(() => {
+    return () => {
+      if (drainTimerRef.current) {
+        clearTimeout(drainTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (videoRef.current) {
@@ -253,7 +468,8 @@ const Chat = () => {
       videoRef.current.pause();
     }
 
-    if (initialQuery && !autoSubmitted) {
+    if (initialQuery && !autoSubmitted && !hasAutoSubmittedRef.current) {
+      hasAutoSubmittedRef.current = true;
       setAutoSubmitted(true);
       setInput('');
       submitQuery(initialQuery);
@@ -274,12 +490,15 @@ const Chat = () => {
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!input.trim() || isToolInProgress) return;
+    if (!input.trim()) return;
     submitQuery(input);
     setInput('');
   };
 
   const handleStop = () => {
+    clearQueue();
+    isRequestActiveRef.current = false;
+    activeQueryRef.current = null;
     stop();
     setLoadingSubmit(false);
     setIsTalking(false);
@@ -401,6 +620,42 @@ const Chat = () => {
         {/* Fixed Bottom Bar */}
         <div className="sticky bottom-0 bg-white px-2 pt-3 md:px-0 md:pb-4">
           <div className="relative flex flex-col items-center gap-3">
+            {(cooldownSeconds > 0 || queuedQueries.length > 0) && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`flex max-w-full items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium shadow-xs ${
+                  cooldownSeconds > 0
+                    ? 'border-amber-200 bg-amber-50 text-amber-800'
+                    : 'border-blue-200 bg-blue-50 text-blue-800'
+                }`}
+              >
+                {cooldownSeconds > 0 ? (
+                  <Clock className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                )}
+                <span className="truncate">
+                  {cooldownSeconds > 0
+                    ? `Please wait ${cooldownSeconds}s${
+                        queuedQueries.length > 0
+                          ? ` — "${queuedQueries[0]}" queued (${queuedQueries.length})`
+                          : ''
+                      }`
+                    : `Queued (${queuedQueries.length}/${MAX_QUEUED_QUERIES}): "${queuedQueries[0]}"`}
+                </span>
+                {queuedQueries.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearQueue}
+                    aria-label="Cancel queued questions"
+                    className="ml-1 inline-flex items-center rounded-full p-0.5 hover:bg-black/10"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
             <HelperBoost submitQuery={submitQuery} setInput={setInput} />
             <ChatBottombar
               input={input}
@@ -409,6 +664,8 @@ const Chat = () => {
               isLoading={isLoading}
               stop={handleStop}
               isToolInProgress={isToolInProgress}
+              queuedCount={queuedQueries.length}
+              cooldownSeconds={cooldownSeconds}
             />
           </div>
         </div>
