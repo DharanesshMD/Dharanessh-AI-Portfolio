@@ -1,5 +1,6 @@
 import { streamChatWithFallback } from './model';
 import { SYSTEM_PROMPT_CONTENT } from './prompt';
+import { bookMeeting } from './tools/bookMeeting';
 import { getContact } from './tools/getContact';
 import { getExperience } from './tools/getExperience';
 import { getPresentation } from './tools/getPresentation';
@@ -29,6 +30,7 @@ const PORTFOLIO_TOOLS = {
   getResume,
   getContact,
   getSkills,
+  bookMeeting,
   renderA2UI,
 };
 

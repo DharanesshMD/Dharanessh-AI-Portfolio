@@ -11,6 +11,7 @@ import { CommonSchemas } from '@a2ui/web_core/v1_0';
 import { ArrowUpRight } from 'lucide-react';
 import { z } from 'zod';
 import { Contact } from '@/components/contact';
+import CalendarBookingCard from '@/components/calendar/calendar-booking-card';
 import ExperienceCard from '@/components/ExperienceCard';
 import { Presentation } from '@/components/presentation';
 import AllProjects from '@/components/projects/AllProjects';
@@ -394,6 +395,20 @@ const PortfolioContactCard = createComponentImplementation(ContactCardApi, () =>
   </div>
 ));
 
+const CalendarSchedulerApi = {
+  name: 'CalendarScheduler',
+  schema: z.object({}),
+};
+
+const PortfolioCalendarScheduler = createComponentImplementation(
+  CalendarSchedulerApi,
+  () => (
+    <div className="w-full rounded-lg">
+      <CalendarBookingCard />
+    </div>
+  )
+);
+
 const basicFunctions: FunctionImplementation[] = Array.from(
   basicCatalog.functions.values()
 );
@@ -420,6 +435,7 @@ export const portfolioCatalog = new Catalog(
     PortfolioSkillsGrid,
     PortfolioResumeCard,
     PortfolioContactCard,
+    PortfolioCalendarScheduler,
   ],
   basicFunctions
 );

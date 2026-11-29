@@ -117,6 +117,7 @@ const questionsByCategory = [
     name: 'Contact & Future',
     icon: MailIcon,
     questions: [
+      'Book a 30-min call on Google Calendar',
       'How can I reach you?',
       "What kind of project would make you say 'yes' immediately?",
       'Where are you located?',

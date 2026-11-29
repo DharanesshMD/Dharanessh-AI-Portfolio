@@ -22,6 +22,7 @@ export const ALLOWED_A2UI_COMPONENTS = new Set([
   'SkillsGrid',
   'ResumeCard',
   'ContactCard',
+  'CalendarScheduler',
 ]);
 
 const MAX_COMPONENTS_PER_SURFACE = 48;
@@ -92,7 +93,8 @@ export type PortfolioSectionType =
   | 'ExperienceTimeline'
   | 'SkillsGrid'
   | 'ResumeCard'
-  | 'ContactCard';
+  | 'ContactCard'
+  | 'CalendarScheduler';
 
 export interface A2uiToolResult {
   summary: string;

@@ -31,6 +31,35 @@ const MAX_TRACKED_IPS = 2_000;
 
 const buckets = new Map<string, BucketEntry>();
 const activeLeases = new Map<string, { token: symbol; expiresAt: number }>();
+const bookingBuckets = new Map<string, number[]>();
+const BOOKING_WINDOW_MS = 3_600_000;
+const BOOKING_LIMIT_PER_HOUR = 3;
+
+/**
+ * Strictly limits calendar booking attempts per IP (3/hour) to prevent bot spam.
+ */
+export function checkBookingRateLimit(
+  clientId: string,
+  now = Date.now()
+): { allowed: boolean; retryAfterSeconds: number } {
+  const existing = (bookingBuckets.get(clientId) ?? []).filter(
+    (ts) => now - ts < BOOKING_WINDOW_MS
+  );
+
+  if (existing.length >= BOOKING_LIMIT_PER_HOUR) {
+    const oldest = existing[0]!;
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((BOOKING_WINDOW_MS - (now - oldest)) / 1000)
+    );
+    bookingBuckets.set(clientId, existing);
+    return { allowed: false, retryAfterSeconds };
+  }
+
+  existing.push(now);
+  bookingBuckets.set(clientId, existing);
+  return { allowed: true, retryAfterSeconds: 0 };
+}
 
 function pruneBuckets(now: number): void {
   if (buckets.size >= MAX_TRACKED_IPS) {

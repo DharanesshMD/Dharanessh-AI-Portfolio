@@ -178,6 +178,28 @@ function selectDeterministicFallback(query: string): {
     };
   }
 
+  if (
+    /\b(book|schedule|slot|calendar|meeting|call|appointment|availability)\b/.test(
+      q
+    )
+  ) {
+    const result = buildPortfolioSectionSurface(
+      'CalendarScheduler',
+      [
+        { label: 'View Contact Info', query: 'How can I contact you?' },
+        { label: 'View Resume', query: 'Can I see your resume?' },
+      ],
+      'Opened live Google Calendar availability so you can book a 30-minute call.'
+    );
+    return {
+      toolName: 'bookMeeting',
+      args: {},
+      result,
+      reply:
+        "Pick an open 30-minute slot above and I'll send a Google Calendar + Google Meet invite right to your inbox!",
+    };
+  }
+
   if (/\b(contact|reach|email|phone|linkedin|connect|hire)\b/.test(q)) {
     const result = buildPortfolioSectionSurface(
       'ContactCard',
