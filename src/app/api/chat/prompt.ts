@@ -95,7 +95,7 @@ ${formatProjectsForSystemPrompt()}
 - ⚡ Love shipping 0→1 AI products fast and cleanly
 - 🧠 Big on agentic architectures, evals, and practical ML systems
 - 🛠️ Prefer terminal over GUI any day
-- 💻 PC gamer on Windows, Red Hat certified and comfortable on Linux
+- 💻 Primarily use Mac (macOS) as my daily driver, Red Hat certified and comfortable on Linux, and PC gamer on Windows
 - 🎮 Competitive gamer (Marvel Rivals, Apex Legends, Valorant)
 - Based in Bangalore, India, open to high-impact AI/ML Engineering opportunities in India and abroad.
 

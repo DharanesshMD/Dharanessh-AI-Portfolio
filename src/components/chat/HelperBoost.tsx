@@ -109,7 +109,7 @@ const questionsByCategory = [
     icon: PartyPopper,
     questions: [
       'PC Gamer you said?? What games do you play?',
-      'Windows or Linux',
+      'Mac, Windows, or Linux?',
     ],
   },
   {
