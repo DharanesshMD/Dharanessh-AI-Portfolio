@@ -56,10 +56,23 @@ export default function A2uiSurfaceRenderer({
   messages,
   onFollowUp,
 }: A2uiSurfaceRendererProps) {
-  const validatedMessages = useMemo(
-    () => validateA2uiMessages(messages),
-    [messages]
-  );
+  const messagesKey = useMemo(() => {
+    try {
+      return JSON.stringify(messages ?? null);
+    } catch {
+      return '';
+    }
+  }, [messages]);
+
+  const validatedMessages = useMemo(() => {
+    if (!messagesKey) return validateA2uiMessages(messages);
+    try {
+      return validateA2uiMessages(JSON.parse(messagesKey));
+    } catch {
+      return validateA2uiMessages(messages);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messagesKey]);
 
   const onFollowUpRef = useRef(onFollowUp);
   onFollowUpRef.current = onFollowUp;
