@@ -177,7 +177,6 @@ const Chat = () => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('query');
-  const [autoSubmitted, setAutoSubmitted] = useState(false);
   const [loadingSubmit, setLoadingSubmit] = useState(false);
   const [isTalking, setIsTalking] = useState(false);
   const [queuedQueries, setQueuedQueries] = useState<string[]>([]);
@@ -189,7 +188,7 @@ const Chat = () => {
   const queueRef = useRef<string[]>([]);
   const cooldownUntilRef = useRef(0);
   const drainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hasAutoSubmittedRef = useRef(false);
+  const lastUrlQueryRef = useRef<string | null>(null);
   const autoRetriedQueryRef = useRef<string | null>(null);
   const dispatchQueryRef = useRef<(query: string) => void>(() => {});
 
@@ -374,6 +373,13 @@ const Chat = () => {
       drainTimerRef.current = null;
     }
     setLastFailedQuery(null);
+    lastUrlQueryRef.current = query;
+    if (typeof window !== 'undefined') {
+      const nextUrl = `/chat?query=${encodeURIComponent(query)}`;
+      if (window.location.pathname + window.location.search !== nextUrl) {
+        window.history.replaceState(null, '', nextUrl);
+      }
+    }
     isRequestActiveRef.current = true;
     activeQueryRef.current = query;
     setLoadingSubmit(true);
@@ -541,13 +547,13 @@ const Chat = () => {
       videoRef.current.pause();
     }
 
-    if (initialQuery && !autoSubmitted && !hasAutoSubmittedRef.current) {
-      hasAutoSubmittedRef.current = true;
-      setAutoSubmitted(true);
+    const trimmedInitial = initialQuery?.trim();
+    if (trimmedInitial && lastUrlQueryRef.current !== trimmedInitial) {
+      lastUrlQueryRef.current = trimmedInitial;
       setInput('');
-      submitQuery(initialQuery);
+      submitQuery(trimmedInitial);
     }
-  }, [initialQuery, autoSubmitted]);
+  }, [initialQuery]);
 
   useEffect(() => {
     if (videoRef.current) {
