@@ -116,7 +116,7 @@ export function summarizeA2uiToolForModel(result: A2uiToolResult) {
   return [
     {
       type: 'text' as const,
-      text: `A2UI interactive surface rendered cleanly (${result.summary}). Write a brief 1-2 sentence conversational follow-up for the visitor without outputting JSON, component trees, or surface placeholders.`,
+      text: JSON.stringify({ displayed: true, summary: result.summary }),
     },
   ];
 }
