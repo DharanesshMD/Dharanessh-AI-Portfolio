@@ -228,7 +228,7 @@ function selectDeterministicFallback(query: string): {
         bullets: [
           'Workspace Knowledge — On-prem Rust + TypeScript + MCP knowledge system',
           'Mobile Agent — Autonomous multi-phone Android AI assistant',
-          'Auto-Augment Agent — LangGraph data augmentation & LoRA tuning',
+          'Auto-Augment Agent — LangGraph data augmentation & hyperparameter tuning agent',
         ],
       },
     ],

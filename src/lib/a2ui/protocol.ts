@@ -53,7 +53,9 @@ export const RenderA2uiInputSchema = z.object({
     )
     .max(4)
     .optional()
-    .describe('Optional KPI or highlight stat cards (max 4)'),
+    .describe(
+      'Optional verified stat cards ONLY when exact facts exist in portfolio data (e.g. Year, Open Source, or verified benchmarks like 872 tests on Mobile Agent / <200ms P99 on Financial RAG). NEVER invent GitHub stars, latencies, QPS, or counts; omit if none apply.'
+    ),
   sections: z
     .array(
       z.object({
@@ -238,9 +240,13 @@ export function compileDynamicA2uiSurface(
     rootChildren.push('header_subtitle');
   }
 
-  if (input.metrics && input.metrics.length > 0) {
+  const safeMetrics = (input.metrics ?? []).filter(
+    (m) => !/\bstar(s)?\b/i.test(`${m.label} ${m.value} ${m.detail ?? ''}`)
+  );
+
+  if (safeMetrics.length > 0) {
     const metricIds: string[] = [];
-    input.metrics.forEach((m, idx) => {
+    safeMetrics.forEach((m, idx) => {
       const id = `metric_${idx}`;
       metricIds.push(id);
       dataModel[`metric_${idx}`] = m;
