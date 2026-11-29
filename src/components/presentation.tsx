@@ -7,10 +7,10 @@ import React from 'react';
 export function Presentation() {
   const profile = {
     name: 'Dharanessh M D',
-    role: 'AI/ML Engineer · Founding AI Engineer',
+    role: 'Full-Stack AI/ML Engineer · Founding AI Engineer',
     location: 'Bangalore, India',
     description:
-      "I'm Dharanessh (Dharun), an AI/ML Engineer and Founding AI Engineer at KronosX AI Labs. I orchestrate multi-agent AI systems with LangGraph and LlamaIndex, build production RAG pipelines, and ship 0→1 AI-native products—after previously building scalable ML systems at Fidelity Investments and conversational AI interfaces at 21K School.",
+      "I'm Dharanessh (Dharun), a Full-Stack AI/ML Engineer and Founding AI Engineer at KronosX AI Labs. I build text-to-SQL and LangGraph agent workflows across Go, Python, and Next.js, RAG systems with Qdrant/Snowflake, and previously tuned ML inference at Fidelity Investments and conversational interfaces at 21K School.",
     src: '/dharun.png',
     fallbackSrc:
       'https://images.unsplash.com/photo-1499209974431-9dddcece7f88?q=80&w=2500&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
@@ -99,10 +99,10 @@ export function Presentation() {
             className="mt-4 flex flex-wrap gap-2"
           >
             {[
-              'AI/ML Engineer',
+              'Full-Stack AI/ML Engineer',
               'Founding AI Engineer',
-              'LangGraph & LlamaIndex',
-              'RAG Pipelines',
+              'LangGraph & Text-to-SQL',
+              'Python · Go · TypeScript',
               'Bangalore',
             ].map((tag) => (
               <span

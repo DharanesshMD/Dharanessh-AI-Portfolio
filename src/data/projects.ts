@@ -75,7 +75,7 @@ export const PORTFOLIO_PROJECTS: ProjectDetail[] = [
   {
     title: 'Auto-Augment Agent',
     description:
-      'Autonomous LLM-powered data augmentation and hyperparameter tuning agent for ML models. Proposes schema-validated YAML configs, runs single-GPU training trials across NLP and vision tasks, tracks experiments with MLflow/W&B, and auto-commits accepted improvements with SQLite provenance.',
+      'Built a PyTorch loop to test data augmentation and hyperparameter changes with schema-validated configs and experiment tracking. In a local trial with the TinyStories-1M model and the WikiText dataset, one configuration lowered validation loss from 4.61 to 4.51.',
     techStack: [
       'Python',
       'PyTorch',

@@ -17,11 +17,11 @@ const EXPERIENCES: ExperienceItem[] = [
     role: 'Founding AI Engineer',
     company: 'KronosX AI Labs',
     period: 'Sep 2025 – Present',
-    location: 'Remote (US-based) · Bangalore, India',
+    location: 'Remote (US-based company) · Bangalore, India',
     highlights: [
-      'Orchestrating multi-agent AI systems using LangGraph and LlamaIndex to automate complex enterprise workflows and reasoning',
-      'Designing and deploying agentic AI pipelines for schema understanding, prompt chaining, and advanced RAG retrieval',
-      'Leading 0→1 AI-native product development with Next.js and React for scalable enterprise applications',
+      'Built a text-to-SQL workflow connecting schema retrieval and LangGraph agents to a Go API and Next.js workbook that turns enterprise data questions into SQL and charts',
+      'Enabled source table selection, SQL inspection, and rerunning edited queries while replacing full job-history scans with indexed DynamoDB lookups',
+      'Added runtime and dataset size to synthetic-data reports with structural checks and statistical similarity scores, and linked bug reports to original chat, SQL, and service logs',
     ],
     accent: 'text-purple-500',
   },
@@ -31,8 +31,8 @@ const EXPERIENCES: ExperienceItem[] = [
     period: 'Oct 2024 – Sep 2025',
     location: 'Remote',
     highlights: [
-      'Researched and developed open-source AI/ML projects applying Python, multi-agent orchestration, and ML algorithms',
-      'Published autonomous agents, RAG platforms, and local SLM fine-tuning work on GitHub',
+      'Compared logistic regression, random forest, and gradient boosting on synthetic anemia data using three-fold cross-validation to tune each model',
+      'Published the training code, open-source agentic AI systems, and prediction application on GitHub',
     ],
     accent: 'text-emerald-500',
   },
@@ -42,9 +42,8 @@ const EXPERIENCES: ExperienceItem[] = [
     period: 'Oct 2023 – Oct 2024',
     location: 'Bangalore, India',
     highlights: [
-      'Designed and deployed scalable AI models and optimized inference performance for financial services applications',
-      'Leveraged Snowflake and SQL for robust data management and cross-team AI delivery',
-      'Optimized existing AI workflows and backend services, reducing latency and improving system reliability',
+      'Deployed machine learning models for financial services applications and tuned model inference and backend services to reduce response times',
+      'Used Snowflake and SQL to manage financial data for modeling teams building and deploying models',
     ],
     accent: 'text-blue-500',
   },
@@ -54,17 +53,16 @@ const EXPERIENCES: ExperienceItem[] = [
     period: 'Jun 2022 – Mar 2023',
     location: 'Bangalore, India',
     highlights: [
-      'Crafted intuitive, responsive interfaces for chatbot and voice-driven AI applications',
-      'Refined conversational flows based on user feedback to elevate learning engagement',
+      'Built responsive chatbot and voice interfaces for an online school',
+      'Revised conversation flows using feedback from learners',
     ],
     accent: 'text-amber-500',
   },
 ];
 
 const CERTIFICATIONS = [
-  'Microsoft Certified: Agentic AI Business Solutions Architect (In Progress)',
-  'Generative AI with Large Language Models (Coursera)',
-  'Python for Machine Learning & Data Science (Udemy)',
+  'Generative AI with Large Language Models, Coursera',
+  'Python for Machine Learning & Data Science, Udemy',
 ];
 
 export default function ExperienceCard() {
